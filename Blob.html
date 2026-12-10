@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blob — Asistente Robótico</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --panel-2: #172033;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --blue: #38bdf8;
+      --blue-glow: rgba(56, 189, 248, 0.55);
+      --red: #ff2a4b;
+      --red-glow: rgba(255, 42, 75, 0.68);
+      --border: rgba(148, 163, 184, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #131d33 0%, var(--bg) 65%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 540px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 32px);
+      max-height: 820px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .top-bar {
+      padding: 14px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .eyes-box {
+      width: 104px;
+      height: 52px;
+      background: #05080f;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 0 10px;
+      flex-shrink: 0;
+    }
+
+    .eye {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 16px var(--blue-glow), inset 0 0 6px rgba(255, 255, 255, 0.65);
+      transition: background-color 0.9s ease, box-shadow 0.9s ease, transform 0.25s ease;
+      position: relative;
+    }
+
+    .eye::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: 6px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.85);
+    }
+
+    .app.angry .eye {
+      background: var(--red);
+      box-shadow: 0 0 22px var(--red-glow), inset 0 0 6px rgba(255, 255, 255, 0.55);
+      transform: scale(1.08);
+      transition: background-color 0s, box-shadow 0s, transform 0.12s ease;
+    }
+
+    .identity {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .identity h1 {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .identity p {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      font-size: 0.7rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      white-space: nowrap;
+      transition: all 0.5s ease;
+      font-weight: 600;
+    }
+
+    .ble-btn {
+      font-size: 0.7rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .ble-btn.connected {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .app.angry .status-pill {
+      background: rgba(255, 42, 75, 0.18);
+      color: #ff6b81;
+      border-color: rgba(255, 42, 75, 0.45);
+      transition: none;
+    }
+
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .msg {
+      max-width: 85%;
+      padding: 11px 14px;
+      border-radius: 16px;
+      line-height: 1.45;
+      font-size: 0.94rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .msg.user {
+      align-self: flex-end;
+      background: #0284c7;
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg.bot {
+      align-self: flex-start;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg.bot.angry-msg {
+      border-color: rgba(255, 42, 75, 0.5);
+      background: rgba(127, 29, 29, 0.25);
+    }
+
+    .input-bar {
+      padding: 12px;
+      background: var(--panel-2);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .input-bar input:focus {
+      border-color: var(--blue);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 11px 15px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: #0284c7;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn.voice {
+      background: #1e293b;
+      border: 1px solid var(--border);
+      padding: 11px 12px;
+    }
+
+    .btn.voice.listening {
+      background: #dc2626;
+      border-color: #f87171;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="top-bar">
+      <div class="eyes-box" aria-label="Ojos de Blob">
+        <div class="eye"></div>
+        <div class="eye"></div>
+      </div>
+      <div class="identity">
+        <h1>Blob</h1>
+        <p id="subStatus">Ojos azules · Asistente robótico</p>
+      </div>
+      <div class="badges">
+        <button type="button" class="ble-btn" id="bleBtn">BLE</button>
+        <span class="status-pill" id="modeBadge">CALMA</span>
+      </div>
+    </header>
+
+    <main class="chat" id="chat"></main>
+
+    <form class="input-bar" id="chatForm">
+      <button type="button" class="btn voice" id="micBtn" title="Hablar por micrófono">🎙️</button>
+      <input
+        type="text"
+        id="userInput"
+        placeholder="Escribe o dicta lo que quieras..."
+        autocomplete="off"
+      />
+      <button type="submit" class="btn">Enviar</button>
+    </form>
+  </div>
+
+  <script>
+    const appEl = document.getElementById("app");
+    const chatEl = document.getElementById("chat");
+    const formEl = document.getElementById("chatForm");
+    const inputEl = document.getElementById("userInput");
+    const micBtn = document.getElementById("micBtn");
+    const bleBtn = document.getElementById("bleBtn");
+    const modeBadge = document.getElementById("modeBadge");
+    const subStatus = document.getElementById("subStatus");
+
+    const TAG_START = "[CMD:ROJO_INICIO]";
+    const TAG_END = "[CMD:ROJO_FIN]";
+    const UART_SERVICE_UUID = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+    const UART_RX_UUID = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+
+    let resetTimer = null;
+    let bleCharacteristic = null;
+
+    async function sendBleCommand(cmdChar) {
+      if (!bleCharacteristic) return;
+      try {
+        const encoder = new TextEncoder();
+        await bleCharacteristic.writeValue(encoder.encode(cmdChar));
+      } catch (_) {}
+    }
+
+    async function connectBle() {
+      if (!("bluetooth" in navigator)) {
+        addMessage("bot", "Este navegador no soporta Web Bluetooth aquí. Ábrelo en Chrome o Edge compatible con Web Bluetooth por HTTPS.");
+        return;
+      }
+      try {
+        bleBtn.textContent = "BUSCANDO...";
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [UART_SERVICE_UUID] }],
+          optionalServices: [UART_SERVICE_UUID]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(UART_SERVICE_UUID);
+        bleCharacteristic = await service.getCharacteristic(UART_RX_UUID);
+        bleBtn.textContent = "BLE ON";
+        bleBtn.classList.add("connected");
+        addMessage("bot", "Bluetooth conectado al robot. Enviaré A en rojo y S al volver a azul.");
+        await sendBleCommand("S");
+      } catch (_) {
+        bleBtn.textContent = "BLE";
+        bleBtn.classList.remove("connected");
+        addMessage("bot", "No se completó la conexión Bluetooth.");
+      }
+    }
+
+    bleBtn.addEventListener("click", connectBle);
+
+    function addMessage(sender, text, isAngry = false) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}${isAngry ? " angry-msg" : ""}`;
+      div.textContent = text;
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function setEyesRedInstant() {
+      clearTimeout(resetTimer);
+      appEl.classList.add("angry");
+      modeBadge.textContent = "ENOJADO";
+      subStatus.textContent = "Ojos rojos · Reacción activa";
+      sendBleCommand("A");
+    }
+
+    function setEyesBlueSmooth() {
+      clearTimeout(resetTimer);
+      appEl.classList.remove("angry");
+      modeBadge.textContent = "CALMA";
+      subStatus.textContent = "Ojos azules · Asistente robótico";
+      sendBleCommand("S");
+    }
+
+    function speakRobotic(text) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = "es-ES";
+        utter.pitch = 0.68;
+        utter.rate = 1.06;
+        const voices = window.speechSynthesis.getVoices();
+        const esVoice = voices.find((v) => /es/i.test(v.lang));
+        if (esVoice) utter.voice = esVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
+    }
+
+    function stripTags(raw) {
+      return raw
+        .replaceAll(TAG_START, "")
+        .replaceAll(TAG_END, "")
+        .replace(/\s{2,}/g, " ")
+        .trim();
+    }
+
+    function esPreguntaFea(texto) {
+      const t = texto.toLowerCase();
+      return /\b(tonto|idiota|estupido|estúpido|imbecil|imbécil|basura|inutil|inútil|feo|asco|malo|odioso|callate|cállate|mierda|carajo|pendej|baboso|no sirves|me caes mal)\b/i.test(t);
+    }
+
+    function expandSpanishLargeNumbers(text) {
+      let s = text.toLowerCase();
+      s = s.replace(/(\d+(?:[.,]\d+)?)\s*(?:millones|millón|millon)\b/gi, (_, num) => {
+        const val = parseFloat(num.replace(",", "."));
+        return String(Math.round(val * 1000000));
+      });
+      s = s.replace(/\bun\s+millón\b|\bun\s+millon\b|\b1\s+millón\b|\b1\s+millon\b/gi, "1000000");
+      return s;
+    }
+
+    function resolverOperacion(texto) {
+      const mapNums = {
+        cero: 0, uno: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5,
+        seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+        trece: 13, catorce: 14, quince: 15, dieciseis: 16, dieciséis: 16,
+        diecisiete: 17, dieciocho: 18, diecinueve: 19, veinte: 20, treinta: 30,
+        cuarenta: 40, cincuenta: 50, sesenta: 60, setenta: 70, ochenta: 80,
+        noventa: 90, cien: 100
+      };
+
+      let expr = expandSpanishLargeNumbers(texto)
+        .replace(/^(que es|qué es|cuanto es|cuánto es|calcula|resuelve)\s+/i, "")
+        .replace(/\bmás\b|\bmas\b/g, "+")
+        .replace(/\bmenos\b/g, "-")
+        .replace(/\bpor\b|\bveces\b/g, "*")
+        .replace(/\bentre\b|\bdividido entre\b|\bdividido por\b/g, "/");
+
+      expr = expr.replace(/\b([a-záéíóú]+)\b/gi, (m) => {
+        const key = m.toLowerCase();
+        return Object.prototype.hasOwnProperty.call(mapNums, key) ? String(mapNums[key]) : m;
+      });
+
+      const sqrtMatch = expr.match(/(?:ra[ií]z\s+cuadrada(?:\s+de)?|sqrt)\s*\(?(-?\d+(?:\.\d+)?)\)?/i);
+      if (sqrtMatch) {
+        const n = parseFloat(sqrtMatch[1]);
+        if (n < 0) return "La raíz cuadrada de un número negativo no es un número real.";
+        const r = Math.sqrt(n);
+        const rFmt = Number.isInteger(r) ? String(r) : r.toFixed(4).replace(/\.?0+$/, "");
+        return `La raíz cuadrada de ${n} es ${rFmt}.`;
+      }
+
+      const sqMatch = expr.match(/(-?\d+(?:\.\d+)?)\s+al\s+cuadrado\b/i);
+      if (sqMatch) {
+        const n = parseFloat(sqMatch[1]);
+        return `${n} al cuadrado es ${n * n}.`;
+      }
+      const cbMatch = expr.match(/(-?\d+(?:\.\d+)?)\s+al\s+cubo\b/i);
+      if (cbMatch) {
+        const n = parseFloat(cbMatch[1]);
+        return `${n} al cubo es ${n * n * n}.`;
+      }
+      const powMatch = expr.match(/(-?\d+(?:\.\d+)?)\s*(?:\^|elevado\s+a(?:l)?(?:\s+la)?)\s*(-?\d+(?:\.\d+)?)/i);
+      if (powMatch) {
+        const base = parseFloat(powMatch[1]);
+        const exp = parseFloat(powMatch[2]);
+        const res = Math.pow(base, exp);
+        return `${base} elevado a ${exp} es ${res}.`;
+      }
+
+      const match = expr.match(/(-?\d+(?:\.\d+)?)\s*([\+\-\*\/])\s*(-?\d+(?:\.\d+)?)/);
+      if (!match) return null;
+
+      const a = parseFloat(match[1]);
+      const op = match[2];
+      const b = parseFloat(match[3]);
+      if (op === "+") return `${a} + ${b} es ${a + b}.`;
+      if (op === "-") return `${a} - ${b} es ${a - b}.`;
+      if (op === "*") return `${a} × ${b} es ${a * b}.`;
+      if (op === "/") return b === 0 ? "No se puede dividir entre cero." : `${a} ÷ ${b} es ${a / b}.`;
+      return null;
+    }
+
+    function obtenerHoraActual() {
+      const now = new Date();
+      let h = now.getHours();
+      const m = String(now.getMinutes()).padStart(2, "0");
+      const ampm = h >= 12 ? "p. m." : "a. m.";
+      h = h % 12;
+      if (h === 0) h = 12;
+      return `Son las ${h}:${m} ${ampm}`;
+    }
+
+    function responderConocimiento(lower) {
+      if (/\b(quien te creo|quién te creo|quien te creó|quién te creó|quien te hizo|quién te hizo|como fuiste creado|cómo fuiste creado|de donde saliste|de dónde saliste|tu creador)\b/i.test(lower)) {
+        return "Me creó Axcel, y estoy aquí como tu asistente robótico en la vida real.";
+      }
+
+      if (/gallina\s+cruz[oó]\s+el\s+otro\s+lado/i.test(lower)) {
+        return "Para llegar al otro lado; es el remate clásico de ese chiste.";
+      }
+      if (/\b(humano|hombres|personas|gente)\b.*\b(viene|vienen|desciende|descienden|evoluciona|evolucionan)\b.*\b(oso|osos|perro|perros|gato|gatos|dinosaurio|dinosaurios)\b|\b(oso|osos)\b.*\b(humano|hombres)\b/i.test(lower)) {
+        return "Falso: los humanos no descendemos de los osos; compartimos ancestros evolutivos remotos con otros primates, no con los osos.";
+      }
+      if (/\b(humano|hombres|personas)\b.*\b(mono|monos|simio|simios|chimpance|chimpancé)\b/i.test(lower)) {
+        return "Los humanos no venimos de un mono actual exacto: compartimos un ancestro común antiguo con los grandes simios y cada rama evolucionó por separado.";
+      }
+      if (/\b(1 kilo|un kilo|kilo)\b.*\b(plumas|hierro|piedra|algodon|algodón)\b.*\b(pesa mas|pesa más)\b/i.test(lower)) {
+        return "Un kilo de plumas y un kilo de hierro pesan lo mismo (1 kg); lo que cambia es el volumen.";
+      }
+
+      if (/\bjulian\s+alvarez\b|\bjulián\s+álvarez\b/i.test(lower)) {
+        return "Julián Álvarez es delantero argentino, campeón del mundo con Argentina y conocido por su movilidad, definición y presión en ataque.";
+      }
+      if (/\blamine\s+yamal\b/i.test(lower)) {
+        return "Lamine Yamal es extremo del FC Barcelona y de la selección española, destacado por su regate, visión y precocidad.";
+      }
+      if (/\b(lewandowski|pedri|gavi|cubarsi|cubarsí|raphinha|araujo|olmo|fermin|fermín|barca|barça|barcelona)\b/i.test(lower)) {
+        return "El FC Barcelona es uno de los clubes más grandes de España, con figuras como Lamine Yamal, Pedri, Gavi, Robert Lewandowski y Pau Cubarsí.";
+      }
+      if (/\b(vinicius|vinícius|bellingham|mbappe|mbappé|valverde|modric|modrić|courtois|rudiger|rüdiger|real madrid|madrid)\b/i.test(lower)) {
+        return "El Real Madrid es uno de los clubes más exitosos del fútbol europeo, con jugadores como Vinícius Júnior, Jude Bellingham, Kylian Mbappé y Federico Valverde.";
+      }
+
+      if (/\b(verbo|que es un verbo|qué es un verbo)\b/i.test(lower)) {
+        return "Un verbo es la palabra que expresa una acción, estado o proceso, como correr, pensar, jugar o ser.";
+      }
+      if (/\b(pelo|cabello)\b.*\b(crece|crecer|crecimiento)\b|\b(crece|crecer)\b.*\b(pelo|cabello)\b/i.test(lower)) {
+        return "El pelo crece porque las células del folículo piloso bajo la piel se dividen y forman queratina que empuja hacia afuera.";
+      }
+      if (/\b(cielo|nubes)\b.*\b(azul|azules)\b|\bpor que el cielo es azul\b/i.test(lower)) {
+        return "El cielo se ve azul de día porque la atmósfera dispersa más la luz azul del Sol en todas direcciones.";
+      }
+      if (/\bgravedad\b/i.test(lower)) {
+        return "La gravedad es la fuerza de atracción entre objetos con masa que mantiene los cuerpos en el suelo y los planetas en órbita.";
+      }
+
+      return null;
+    }
+
+    function responderDirecto(texto, enojado) {
+      const limpio = texto.trim();
+      const lower = limpio.toLowerCase();
+
+      if (/^(quien eres|quién eres|quien eres tu|quién eres tú|como te llamas|cómo te llamas)/i.test(lower)) {
+        return enojado
+          ? "Soy Blob, y estoy aquí como tu asistente robótico en la vida real. ¡Ya te lo dije, no te pases!"
+          : "Soy Blob, y estoy aquí como tu asistente robótico en la vida real.";
+      }
+
+      if (/\b(que hora es|qué hora es|que horas son|qué horas son|la hora|cual es la hora|cuál es la hora)\b/i.test(lower)) {
+        const hora = `${obtenerHoraActual()}.`;
+        return enojado ? `${hora} ¡Ahí tienes!` : hora;
+      }
+
+      const opRes = resolverOperacion(limpio);
+      if (opRes) {
+        return enojado ? `${opRes} ¡Listo, sin rodeos!` : opRes;
+      }
+
+      const knowledgeRes = responderConocimiento(lower);
+      if (knowledgeRes) {
+        return enojado ? `${knowledgeRes} ¡Ahí tienes!` : knowledgeRes;
+      }
+
+      if (enojado) {
+        return `No tengo ese dato exacto guardado aquí sobre "${limpio}". Dime otra cosa.`;
+      }
+      return "No tengo ese dato exacto guardado aquí. Pregúntame otra cuenta, un dato de fútbol, una pregunta trampa o la hora.";
+    }
+
+    function generarRespuestaBlob(userText) {
+      if (esPreguntaFea(userText)) {
+        const cuerpo = responderDirecto(userText, true);
+        return `¡¿Por qué dices eso?! ${cuerpo} ${TAG_START} ${TAG_END}`;
+      }
+      return responderDirecto(userText, false);
+    }
+
+    function procesarTurno(userText) {
+      const cleanUser = userText.trim();
+      if (!cleanUser) return;
+
+      addMessage("user", cleanUser);
+      inputEl.value = "";
+
+      const rawReply = generarRespuestaBlob(cleanUser);
+      const tieneRojo = rawReply.includes(TAG_START);
+      const visibleText = stripTags(rawReply);
+
+      if (tieneRojo) {
+        setEyesRedInstant();
+      } else {
+        setEyesBlueSmooth();
+      }
+
+      addMessage("bot", visibleText, tieneRojo);
+      speakRobotic(visibleText);
+
+      if (tieneRojo) {
+        resetTimer = setTimeout(() => {
+          setEyesBlueSmooth();
+        }, 3500);
+      }
+    }
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      procesarTurno(inputEl.value);
+    });
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRec) {
+      const rec = new SpeechRec();
+      rec.lang = "es-ES";
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      micBtn.addEventListener("click", () => {
+        try {
+          micBtn.classList.add("listening");
+          rec.start();
+        } catch (_) {
+          micBtn.classList.remove("listening");
+        }
+      });
+
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        micBtn.classList.remove("listening");
+        if (transcript.trim()) procesarTurno(transcript);
+      };
+
+      rec.onerror = () => micBtn.classList.remove("listening");
+      rec.onend = () => micBtn.classList.remove("listening");
+    } else {
+      micBtn.style.display = "none";
+    }
+
+    addMessage("bot", "Soy Blob, y estoy aquí como tu asistente robótico en la vida real.");
+  </script>
+</body>
+</html>
